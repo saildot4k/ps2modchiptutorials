@@ -128,15 +128,12 @@ The ^ will tell the MESSAGE command not to interpret the " next to it as the end
 ## **Widgets**
 Widgets is used to display menus in the screen. There are many Widget types to feet different needs.
 
-### ADDWIDGET
+`ADDWIDGET`  
 To display a menu item
 
 ```pbat
 ADDWIDGET "LABEL" "Main Menu"
 ```
-
-Types of Widgets:
-
 
 ### LABEL
 To display a title.
@@ -206,6 +203,10 @@ will call the section `THE_SECTION` of the file `$ARG0$` (`$ARG0$` will be the f
 
 The text `ARG2` and `ARG3` will be available in the section THE_SECTION by calling variables $ARG2$ and $ARG3$. (see Sections below)
 
+Tips:  
+- `$ARGC$` - returns the count of arguments including `ARG0`  
+- `$ARG0$` - returns the path of the current script
+
 
 #### SWITCH
 When you have many case to treat, you can also use the `SWITCH` function.
@@ -246,6 +247,41 @@ You can see that the BREAK command is used to go out of the SWITCH as soon as a 
 ADDWIDGET "COLOR" "MYCOLOR" "Color Hint" "Variable"
 ```
 
+### FILELIST
+Displays directory entries.
+
+```pbat
+ADDWIDGET "FILELIST" "title" "hint" "directory" "index-var"
+```
+
+The index variable is a numeric choice variable like the one used by CHOICE. The widget's activation callback launches the supplied script and section with the selected entry name appended after any extra arguments.
+
+__EXAMPLE:__  
+```pbat
+ADDWIDGET "CALL" "File picker demo" "" "$BM.SCRIPTS$/FILELIST.PBT" "BROWSE"
+```
+
+In FILELIST.PBT:  
+```pbat
+ GOTO "$ARG1$"
+        RETURN -1
+
+        :BROWSE
+            KEEP
+            CLEARWIDGETS
+            SETTITLE "File picker demo"
+            SET "S32" "FILE_INDEX" "0"
+            ADDWIDGET "FILELIST" "Choose an entry" "" "mass:/PBTTEST/" "FILE_INDEX" "$ARG0$" "FILE_SELECTED"
+            ADDWIDGET "RETURN" "Back" ""
+            RETURN 0
+
+        :FILE_SELECTED
+            CLEARWIDGETS
+            SETTITLE "Selected entry"
+            ADDWIDGET "LABEL" "mass:/PBTTEST/$ARG2$"
+            ADDWIDGET "RETURN" "Back" ""
+            RETURN 0
+```
 
 ### RETURN
 To return to a previous menu/script
@@ -324,13 +360,13 @@ All conditions will start with `IF`. There exists `ELSIF`, `ELSE` and must be te
 #### EQU, NEQ / GTE, GT, LTE, LT
 Numerical Conditions
 
-- `EQU` = Equal
+- `EQU` = Equal, case-sensitive
 
-- `NEQ` = NOT Equal
+- `EQUC` = Equal, case-insensitive
 
-- `EQUC` = Equal ? (unknown...)
+- `NEQ` = NOT Equal, case-sensitive
 
-- `NEQC` = NOT Equal ? (unknown...)
+- `NEQC` = NOT Equal, case-insensitive
 
 - `GTE` = Greater than or equal
 
@@ -589,6 +625,15 @@ UNMOUNT "pfs0:"
 ```
 
 
+## Creating Files
+
+### TOUCH
+Creates an empty file, or if exists leaves as-is.
+
+```pbat
+TOUCH "mass:/MY_TEXT.TXT"
+```
+
 ### FPRINT
 To write out text into a file.
 
@@ -679,21 +724,24 @@ KEEP
 ```
 
 ### RETURN
-Remove the script from memory if the return value is <0
+Stop the current script, but keep in memory if `KEEP` was used.   
+`RETURN 0` means success, `RETURN -1` means failure
 
 ```pbat
 RETURN 0
 ```
 
 ### EXIT
-Exit from the script (0 )and do not keep it in memory (-1)
+Exit the current script and do not keep it in memory.  
+`EXIT 0` means success, `EXIT -1` means failure
 
 ```pbat
 EXIT 0
 ```
 
 ### KILLSESS
-I believe to exit a script and not keep in memory FROM another script that is currently "running". Reference BM/SCRIPTS/BMMENUS.PBT
+Destroys another loaded PBAT session. BootManager searches its session tree for the path recorded when the script was loaded. It compares the complete path case-sensitively. The cleanup frees the cached script, its local variables and its child sessions. The calling script continues. The next launch reads the file again.  
+The handler returns `0` on success, `-1` for the wrong argument count and `-2` if the target is missing or is the calling session itself.
 
 ```pbat
 KILLSESS "$BM.SCRIPTS$/CONFMENU.PBT"
@@ -793,11 +841,17 @@ SETBIOS "PS2"
 ### SHUTDOWN 
 Shutdown portions of how Crystal Chips work:
 
-- `ALL`
+- `ALL` - modchip hardware and the *module manager* EE hooks
 
-- `MM` - Memory Module
+- `CC` -  modchip hardware only.
 
-- `MMIOP` - Memory Module on IOP
+- `MM` - BootManager *module manager*.  
+    ModuleManager is BootManager's resident launch support. It's EE hooks
+    inject support code into the IOP during a reset. The embedded
+    modman IOP module can then autoload USB and memory-card filesystem
+    drivers for an application.
+
+- `MMIOP` - disables injection of the ModuleManager IOP payload on the next IOP reboot and leaves the EE hooks.
 
 ```pbat
 SHUTDOWN "MM"
@@ -806,7 +860,8 @@ SHUTDOWN "MM"
 ### File System Driver Autoload
 Do not autoload file system drivers after app launch
 
-`SET "BM.AUTOLOAD_FSD_EN" "0"`
+`SET "BM.AUTOLOAD_FSD_EN" "0"`  
+This is useful when you do not want to shutdown ModuleManager via `SHUTDOWN "MM"` but want to increase compatibility with next app that autoloads filesystem drivers.
 
 ## **Memory Manipulation**
 
@@ -888,7 +943,7 @@ SETENV - "SETENV" allows you to create a variable which are shared with all sess
 ### Found by running BM.ELF in PCSX2 and looking at memory.
 Need to test these to document properly as they are not documented at all. Found in RAM by running BM2.ELF in PCSX2
 
-`GETDVDREG`, `EXECCMD`, `CC`, `ILLEGAL`, `CDSTOP`, `GETDVDREG`, `BGCOLOR`, `SETBACK`, `SETEXIT`, `LIBLOADED`, `TOUCH`, `ADDMACRO`, `BOOT`, `DUMPIOP`, `DISCONNECT`, `FINDPAD`, `FINDCTP1`, `EXECMD`, `STABLE`, `ERROR`, `COMPLETE`, `FAILED`, `BUSY`
+`GETDVDREG`, `EXECCMD`, `ILLEGAL`, `CDSTOP`, `BGCOLOR`, `SETBACK`, `SETEXIT`, `LIBLOADED`, `TOUCH`, `ADDMACRO`, `BOOT`, `DUMPIOP`, `DISCONNECT`, `FINDPAD`, `FINDCTP1`, `EXECMD`, `STABLE`, `ERROR`, `COMPLETE`, `FAILED`, `BUSY`
 
 
 ## **Debugging**
