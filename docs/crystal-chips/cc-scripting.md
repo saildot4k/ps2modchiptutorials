@@ -459,11 +459,11 @@ ENDIF
 
 
 #### ISIN
-Determines if text is within a file.
+Searches within a substring
 
 ```pbat
-IF ISIN "MY_FILE.TXT" "HELLO_WORLD"
-    MESSAGE "HELLO WORLD!"
+IF ISIN "HELLO WORLD!" "WORLD"
+    MESSAGE "WORLD IS IN THE STRING!"
 ENDIF
 ```
 
