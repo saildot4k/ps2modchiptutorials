@@ -416,7 +416,7 @@ ENDIF
 
 
 #### MATCHES
-To know if a STRING matches or not. This command should be used in a IF statement. If a wildcard is used, best to use it in first part of comparison. Second comparison should have NO wildcards.
+To know if a STRING matches or not. This command should be used in a IF/ELSEIF statement. If a wildcard is used, best to use it in first part of comparison. Second comparison should have NO wildcards. This is a case-insensitive pattern match.
 
 ```pbat
 IF MATCHES "SCPH-300*" "$BM.CONSOLE_MODEL$"
@@ -459,11 +459,11 @@ ENDIF
 
 
 #### ISIN
-Searches within a substring
+Searches within a substring; character sensitive. 
 
 ```pbat
-IF ISIN "HELLO WORLD!" "WORLD"
-    MESSAGE "WORLD IS IN THE STRING!"
+IF ISIN "SEARCH TERM" "STRING TO SEARCH TERM FOR"
+    MESSAGE "SEARCH TERM IS IN ^"STRING TO SEARCH TERM FOR!^""
 ENDIF
 ```
 
